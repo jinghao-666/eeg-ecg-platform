@@ -34,38 +34,78 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { getRunningTasks, stopProcess } from '@/api/process'
 
 const runningTasks = ref([])
 const currentPage = ref(1)
 const pageSize = ref(10)
 const total = ref(0)
+let timer = null
 
-// 模拟数据
 const mockData = [
   { id: '4', fileName: 'eeg_data_002.edf', dataType: '脑电', startTime: '2024-12-20 15:30:00', progress: 65 },
   { id: '5', fileName: 'ecg_data_002.csv', dataType: '心电', startTime: '2024-12-20 16:00:15', progress: 30 },
 ]
 
 onMounted(() => {
-  runningTasks.value = mockData
-  total.value = mockData.length
+  fetchRunningTasks()
+  timer = setInterval(() => {
+    fetchRunningTasks()
+  }, 3000)
 })
 
-const viewDetail = (row) => {
-  console.log('View detail:', row)
+onUnmounted(() => {
+  if (timer) {
+    clearInterval(timer)
+  }
+})
+
+const fetchRunningTasks = async () => {
+  try {
+    const res = await getRunningTasks({ page: currentPage.value, pageSize: pageSize.value })
+    if (res.code === 200) {
+      runningTasks.value = res.data.list
+      total.value = res.data.total
+    }
+  } catch (error) {
+    runningTasks.value = mockData
+    total.value = mockData.length
+  }
 }
 
-const cancelTask = (row) => {
-  console.log('Cancel task:', row)
+const viewDetail = (row) => {
+  ElMessage.info(`查看任务详情: ${row.fileName}`)
+}
+
+const cancelTask = async (row) => {
+  try {
+    await ElMessageBox.confirm(`确定要取消任务 "${row.fileName}" 吗？`, '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning'
+    })
+    const res = await stopProcess(row.id)
+    if (res.code === 200) {
+      ElMessage.success('任务已取消')
+      fetchRunningTasks()
+    }
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error('取消任务失败')
+    }
+  }
 }
 
 const handleSizeChange = (size) => {
   pageSize.value = size
+  fetchRunningTasks()
 }
 
 const handleCurrentChange = (page) => {
   currentPage.value = page
+  fetchRunningTasks()
 }
 </script>
 

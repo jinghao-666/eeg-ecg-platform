@@ -63,6 +63,8 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { getSystemLogs, clearSystemLogs, exportSystemLogs } from '@/api/management'
 
 const filterForm = ref({
   level: '',
@@ -74,7 +76,6 @@ const currentPage = ref(1)
 const pageSize = ref(10)
 const total = ref(0)
 
-// 模拟数据
 const mockData = [
   { timestamp: '2024-12-20 10:30:15', level: 'info', message: '系统启动', module: 'System' },
   { timestamp: '2024-12-20 11:15:30', level: 'info', message: '用户登录', module: 'Auth' },
@@ -84,12 +85,30 @@ const mockData = [
 ]
 
 onMounted(() => {
-  logs.value = mockData
-  total.value = mockData.length
+  fetchSystemLogs()
 })
 
+const fetchSystemLogs = async () => {
+  try {
+    const params = {
+      page: currentPage.value,
+      pageSize: pageSize.value,
+      ...filterForm.value
+    }
+    const res = await getSystemLogs(params)
+    if (res.code === 200) {
+      logs.value = res.data.list
+      total.value = res.data.total
+    }
+  } catch (error) {
+    logs.value = mockData
+    total.value = mockData.length
+  }
+}
+
 const searchLogs = () => {
-  console.log('Search with filter:', filterForm.value)
+  currentPage.value = 1
+  fetchSystemLogs()
 }
 
 const resetFilter = () => {
@@ -97,26 +116,56 @@ const resetFilter = () => {
     level: '',
     timeRange: []
   }
+  currentPage.value = 1
+  fetchSystemLogs()
 }
 
 const viewDetail = (row) => {
-  console.log('View log detail:', row)
+  ElMessage.info(`查看日志详情: ${row.timestamp}`)
 }
 
-const downloadLog = (row) => {
-  console.log('Download log:', row)
+const downloadLog = async (row) => {
+  try {
+    const blob = await exportSystemLogs({ id: row.id })
+    const url = window.URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `log_${row.timestamp.replace(/[:\s]/g, '_')}.txt`
+    link.click()
+    window.URL.revokeObjectURL(url)
+    ElMessage.success('导出成功')
+  } catch (error) {
+    ElMessage.error('导出失败')
+  }
 }
 
-const clearLogs = () => {
-  console.log('Clear all logs')
+const clearLogs = async () => {
+  try {
+    await ElMessageBox.confirm('确定要清空所有日志吗？此操作不可恢复！', '警告', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'error'
+    })
+    const res = await clearSystemLogs()
+    if (res.code === 200) {
+      ElMessage.success('日志已清空')
+      fetchSystemLogs()
+    }
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error('清空日志失败')
+    }
+  }
 }
 
 const handleSizeChange = (size) => {
   pageSize.value = size
+  fetchSystemLogs()
 }
 
 const handleCurrentChange = (page) => {
   currentPage.value = page
+  fetchSystemLogs()
 }
 </script>
 

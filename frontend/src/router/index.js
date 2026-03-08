@@ -252,6 +252,32 @@ const routes = [
       requiresAuth: false,
       showInMenu: false
     }
+  },
+  
+  // 科学验证模块
+  {
+    path: '/scientific',
+    name: 'scientific',
+    component: () => import('@/views/Scientific.vue'),
+    meta: {
+      title: '科学验证',
+      icon: 'Reading',
+      requiresAuth: true,
+      showInMenu: true
+    }
+  },
+  
+  // 知识学习模块
+  {
+    path: '/development',
+    name: 'development',
+    component: () => import('@/views/Development.vue'),
+    meta: {
+      title: '知识学习',
+      icon: 'Memo',
+      requiresAuth: true,
+      showInMenu: true
+    }
   }
 ]
 

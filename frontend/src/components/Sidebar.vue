@@ -54,6 +54,16 @@
         <el-icon><Document /></el-icon>
         <span>系统日志</span>
       </el-menu-item>
+      
+      <el-menu-item index="/scientific">
+        <el-icon><Reading /></el-icon>
+        <span>科学验证</span>
+      </el-menu-item>
+      
+      <el-menu-item index="/development">
+        <el-icon><Memo /></el-icon>
+        <span>知识学习</span>
+      </el-menu-item>
     </el-menu>
   </div>
 </template>
@@ -68,6 +78,8 @@ import {
   DataLine,
   Management,
   Document,
+  Reading,
+  Memo,
 } from '@element-plus/icons-vue'
 
 const route = useRoute()

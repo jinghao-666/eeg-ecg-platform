@@ -31,13 +31,13 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { getProcessLogs } from '@/api/process'
 
 const logs = ref([])
 const currentPage = ref(1)
 const pageSize = ref(10)
 const total = ref(0)
 
-// 模拟数据
 const mockData = [
   { id: '1', taskId: '4', message: '开始处理EEG数据', level: 'info', timestamp: '2024-12-20 15:30:05' },
   { id: '2', taskId: '4', message: '数据预处理完成', level: 'info', timestamp: '2024-12-20 15:45:20' },
@@ -46,16 +46,30 @@ const mockData = [
 ]
 
 onMounted(() => {
-  logs.value = mockData
-  total.value = mockData.length
+  fetchProcessLogs()
 })
+
+const fetchProcessLogs = async () => {
+  try {
+    const res = await getProcessLogs({ page: currentPage.value, pageSize: pageSize.value })
+    if (res.code === 200) {
+      logs.value = res.data.list
+      total.value = res.data.total
+    }
+  } catch (error) {
+    logs.value = mockData
+    total.value = mockData.length
+  }
+}
 
 const handleSizeChange = (size) => {
   pageSize.value = size
+  fetchProcessLogs()
 }
 
 const handleCurrentChange = (page) => {
   currentPage.value = page
+  fetchProcessLogs()
 }
 </script>
 

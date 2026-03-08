@@ -30,13 +30,14 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
+import { getPendingTasks, startProcess } from '@/api/process'
 
 const pendingTasks = ref([])
 const currentPage = ref(1)
 const pageSize = ref(10)
 const total = ref(0)
 
-// 模拟数据
 const mockData = [
   { id: '1', fileName: 'eeg_data_001.edf', dataType: '脑电', uploadTime: '2024-12-20 10:30:15', priority: '高' },
   { id: '2', fileName: 'ecg_data_001.csv', dataType: '心电', uploadTime: '2024-12-20 11:15:30', priority: '中' },
@@ -44,24 +45,46 @@ const mockData = [
 ]
 
 onMounted(() => {
-  pendingTasks.value = mockData
-  total.value = mockData.length
+  fetchPendingTasks()
 })
 
-const startProcessing = (row) => {
-  console.log('Start processing:', row)
+const fetchPendingTasks = async () => {
+  try {
+    const res = await getPendingTasks({ page: currentPage.value, pageSize: pageSize.value })
+    if (res.code === 200) {
+      pendingTasks.value = res.data.list
+      total.value = res.data.total
+    }
+  } catch (error) {
+    pendingTasks.value = mockData
+    total.value = mockData.length
+  }
+}
+
+const startProcessing = async (row) => {
+  try {
+    const res = await startProcess({ taskId: row.id })
+    if (res.code === 200) {
+      ElMessage.success('任务已开始处理')
+      fetchPendingTasks()
+    }
+  } catch (error) {
+    ElMessage.error('启动任务失败')
+  }
 }
 
 const viewDetail = (row) => {
-  console.log('View detail:', row)
+  ElMessage.info(`查看任务详情: ${row.fileName}`)
 }
 
 const handleSizeChange = (size) => {
   pageSize.value = size
+  fetchPendingTasks()
 }
 
 const handleCurrentChange = (page) => {
   currentPage.value = page
+  fetchPendingTasks()
 }
 </script>
 

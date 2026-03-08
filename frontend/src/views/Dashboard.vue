@@ -63,15 +63,88 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { ElCard } from 'element-plus'
+import * as echarts from 'echarts'
 
 const totalData = ref(128)
 const processingTasks = ref(5)
 const completedTasks = ref(92)
 const recentLogs = ref(24)
 
+const chartRef = ref(null)
+
 onMounted(() => {
-  // 这里可以初始化图表
+  initChart()
 })
+
+const initChart = () => {
+  if (!chartRef.value) return
+  
+  const chart = echarts.init(chartRef.value)
+  
+  const option = {
+    title: {
+      text: '数据处理趋势',
+      left: 'center'
+    },
+    tooltip: {
+      trigger: 'axis'
+    },
+    legend: {
+      data: ['脑电数据', '心电数据', '行为数据'],
+      bottom: 0
+    },
+    grid: {
+      left: '3%',
+      right: '4%',
+      bottom: '10%',
+      containLabel: true
+    },
+    xAxis: {
+      type: 'category',
+      boundaryGap: false,
+      data: ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
+    },
+    yAxis: {
+      type: 'value',
+      name: '数量'
+    },
+    series: [
+      {
+        name: '脑电数据',
+        type: 'line',
+        data: [12, 18, 15, 22, 19, 25, 20],
+        smooth: true,
+        itemStyle: {
+          color: '#409EFF'
+        }
+      },
+      {
+        name: '心电数据',
+        type: 'line',
+        data: [8, 12, 10, 15, 13, 18, 14],
+        smooth: true,
+        itemStyle: {
+          color: '#67C23A'
+        }
+      },
+      {
+        name: '行为数据',
+        type: 'line',
+        data: [5, 8, 6, 10, 8, 12, 9],
+        smooth: true,
+        itemStyle: {
+          color: '#E6A23C'
+        }
+      }
+    ]
+  }
+  
+  chart.setOption(option)
+  
+  window.addEventListener('resize', () => {
+    chart.resize()
+  })
+}
 </script>
 
 <style scoped>

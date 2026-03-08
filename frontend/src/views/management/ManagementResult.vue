@@ -68,6 +68,8 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { getResultData, deleteResultFile, downloadResultFile } from '@/api/management'
 
 const filterForm = ref({
   id: '',
@@ -80,7 +82,6 @@ const currentPage = ref(1)
 const pageSize = ref(10)
 const total = ref(0)
 
-// 模拟数据
 const mockData = [
   { id: 'RESULT-001', originalFile: 'eeg_data_001.edf', dataType: 'eeg', resultSize: '15.2 MB', processTime: '2024-12-20 15:45:30', status: 'completed' },
   { id: 'RESULT-002', originalFile: 'ecg_data_001.csv', dataType: 'ecg', resultSize: '9.8 MB', processTime: '2024-12-20 16:30:45', status: 'completed' },
@@ -88,12 +89,30 @@ const mockData = [
 ]
 
 onMounted(() => {
-  resultData.value = mockData
-  total.value = mockData.length
+  fetchResultData()
 })
 
+const fetchResultData = async () => {
+  try {
+    const params = {
+      page: currentPage.value,
+      pageSize: pageSize.value,
+      ...filterForm.value
+    }
+    const res = await getResultData(params)
+    if (res.code === 200) {
+      resultData.value = res.data.list
+      total.value = res.data.total
+    }
+  } catch (error) {
+    resultData.value = mockData
+    total.value = mockData.length
+  }
+}
+
 const searchResults = () => {
-  console.log('Search with filter:', filterForm.value)
+  currentPage.value = 1
+  fetchResultData()
 }
 
 const resetFilter = () => {
@@ -102,30 +121,60 @@ const resetFilter = () => {
     originalFile: '',
     processTime: []
   }
+  currentPage.value = 1
+  fetchResultData()
 }
 
 const viewResult = (row) => {
-  console.log('View result:', row)
+  ElMessage.info(`查看结果详情: ${row.id}`)
 }
 
-const downloadResult = (row) => {
-  console.log('Download result:', row)
+const downloadResult = async (row) => {
+  try {
+    const blob = await downloadResultFile(row.id)
+    const url = window.URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `${row.id}_result.zip`
+    link.click()
+    window.URL.revokeObjectURL(url)
+    ElMessage.success('下载成功')
+  } catch (error) {
+    ElMessage.error('下载失败')
+  }
 }
 
-const deleteResult = (row) => {
-  console.log('Delete result:', row)
+const deleteResult = async (row) => {
+  try {
+    await ElMessageBox.confirm(`确定要删除结果 "${row.id}" 吗？`, '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning'
+    })
+    const res = await deleteResultFile(row.id)
+    if (res.code === 200) {
+      ElMessage.success('删除成功')
+      fetchResultData()
+    }
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error('删除失败')
+    }
+  }
 }
 
 const viewChart = (row) => {
-  console.log('View chart:', row)
+  ElMessage.info(`查看图表: ${row.id}`)
 }
 
 const handleSizeChange = (size) => {
   pageSize.value = size
+  fetchResultData()
 }
 
 const handleCurrentChange = (page) => {
   currentPage.value = page
+  fetchResultData()
 }
 </script>
 

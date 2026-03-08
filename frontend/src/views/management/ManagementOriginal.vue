@@ -74,6 +74,8 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { getOriginalData, deleteOriginalFile, downloadOriginalFile, reprocessFile as reprocessFileApi } from '@/api/management'
 
 const filterForm = ref({
   fileName: '',
@@ -86,7 +88,6 @@ const currentPage = ref(1)
 const pageSize = ref(10)
 const total = ref(0)
 
-// 模拟数据
 const mockData = [
   { id: '1', fileName: 'eeg_data_001.edf', dataType: 'eeg', size: '12.5 MB', uploadTime: '2024-12-20 10:30:15', status: 'processed' },
   { id: '2', fileName: 'ecg_data_001.csv', dataType: 'ecg', size: '8.2 MB', uploadTime: '2024-12-20 11:15:30', status: 'pending' },
@@ -94,12 +95,30 @@ const mockData = [
 ]
 
 onMounted(() => {
-  originalData.value = mockData
-  total.value = mockData.length
+  fetchOriginalData()
 })
 
+const fetchOriginalData = async () => {
+  try {
+    const params = {
+      page: currentPage.value,
+      pageSize: pageSize.value,
+      ...filterForm.value
+    }
+    const res = await getOriginalData(params)
+    if (res.code === 200) {
+      originalData.value = res.data.list
+      total.value = res.data.total
+    }
+  } catch (error) {
+    originalData.value = mockData
+    total.value = mockData.length
+  }
+}
+
 const searchData = () => {
-  console.log('Search with filter:', filterForm.value)
+  currentPage.value = 1
+  fetchOriginalData()
 }
 
 const resetFilter = () => {
@@ -108,30 +127,68 @@ const resetFilter = () => {
     dataType: '',
     uploadTime: []
   }
+  currentPage.value = 1
+  fetchOriginalData()
 }
 
 const viewDetail = (row) => {
-  console.log('View detail:', row)
+  ElMessage.info(`查看文件详情: ${row.fileName}`)
 }
 
-const downloadFile = (row) => {
-  console.log('Download file:', row)
+const downloadFile = async (row) => {
+  try {
+    const blob = await downloadOriginalFile(row.id)
+    const url = window.URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = row.fileName
+    link.click()
+    window.URL.revokeObjectURL(url)
+    ElMessage.success('下载成功')
+  } catch (error) {
+    ElMessage.error('下载失败')
+  }
 }
 
-const deleteFile = (row) => {
-  console.log('Delete file:', row)
+const deleteFile = async (row) => {
+  try {
+    await ElMessageBox.confirm(`确定要删除文件 "${row.fileName}" 吗？`, '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning'
+    })
+    const res = await deleteOriginalFile(row.id)
+    if (res.code === 200) {
+      ElMessage.success('删除成功')
+      fetchOriginalData()
+    }
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error('删除失败')
+    }
+  }
 }
 
-const reprocessFile = (row) => {
-  console.log('Reprocess file:', row)
+const reprocessFile = async (row) => {
+  try {
+    const res = await reprocessFileApi(row.id)
+    if (res.code === 200) {
+      ElMessage.success('已提交重新处理任务')
+      fetchOriginalData()
+    }
+  } catch (error) {
+    ElMessage.error('提交任务失败')
+  }
 }
 
 const handleSizeChange = (size) => {
   pageSize.value = size
+  fetchOriginalData()
 }
 
 const handleCurrentChange = (page) => {
   currentPage.value = page
+  fetchOriginalData()
 }
 </script>
 

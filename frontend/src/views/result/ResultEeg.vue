@@ -1,6 +1,6 @@
 <template>
-  <div class="result-ecg">
-    <h2>心电结果查看</h2>
+  <div class="result-eeg">
+    <h2>脑电结果查看</h2>
     <el-card class="filter-card">
       <el-form :model="filterForm" inline>
         <el-form-item label="数据ID">
@@ -55,6 +55,8 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
+import { getEegResults, getResultDetail, downloadResult as downloadResultApi, getResultChartData } from '@/api/result'
 
 const filterForm = ref({
   id: '',
@@ -66,44 +68,88 @@ const currentPage = ref(1)
 const pageSize = ref(10)
 const total = ref(0)
 
-// 模拟数据
 const mockData = [
-  { id: 'ECG-001', fileName: 'ecg_data_001.csv', processTime: '2024-12-20 16:30:45', status: 'completed' },
-  { id: 'ECG-002', fileName: 'ecg_data_002.csv', processTime: '2024-12-20 17:15:20', status: 'completed' },
+  { id: 'EEG-001', fileName: 'eeg_data_001.edf', processTime: '2024-12-20 15:45:30', status: 'completed' },
+  { id: 'EEG-002', fileName: 'eeg_data_002.edf', processTime: '2024-12-20 16:30:45', status: 'completed' },
 ]
 
 onMounted(() => {
-  results.value = mockData
-  total.value = mockData.length
+  fetchResults()
 })
 
+const fetchResults = async () => {
+  try {
+    const params = {
+      page: currentPage.value,
+      pageSize: pageSize.value,
+      ...filterForm.value
+    }
+    const res = await getEegResults(params)
+    if (res.code === 200) {
+      results.value = res.data.list
+      total.value = res.data.total
+    }
+  } catch (error) {
+    results.value = mockData
+    total.value = mockData.length
+  }
+}
+
 const searchResults = () => {
-  console.log('Search with filter:', filterForm.value)
+  currentPage.value = 1
+  fetchResults()
 }
 
-const viewResult = (row) => {
-  console.log('View result:', row)
+const viewResult = async (row) => {
+  try {
+    const res = await getResultDetail(row.id)
+    if (res.code === 200) {
+      ElMessage.success('查看结果详情')
+    }
+  } catch (error) {
+    ElMessage.error('获取结果详情失败')
+  }
 }
 
-const downloadResult = (row) => {
-  console.log('Download result:', row)
+const downloadResult = async (row) => {
+  try {
+    const blob = await downloadResultApi(row.id)
+    const url = window.URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `${row.id}_result.zip`
+    link.click()
+    window.URL.revokeObjectURL(url)
+    ElMessage.success('下载成功')
+  } catch (error) {
+    ElMessage.error('下载失败')
+  }
 }
 
-const viewChart = (row) => {
-  console.log('View chart:', row)
+const viewChart = async (row) => {
+  try {
+    const res = await getResultChartData(row.id)
+    if (res.code === 200) {
+      ElMessage.success('查看图表数据')
+    }
+  } catch (error) {
+    ElMessage.error('获取图表数据失败')
+  }
 }
 
 const handleSizeChange = (size) => {
   pageSize.value = size
+  fetchResults()
 }
 
 const handleCurrentChange = (page) => {
   currentPage.value = page
+  fetchResults()
 }
 </script>
 
 <style scoped>
-.result-ecg {
+.result-eeg {
   padding: 20px;
 }
 
