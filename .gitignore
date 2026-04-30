@@ -1,18 +1,64 @@
+# ==================== 整体项目 ====================
+# 依赖目录（前后端共用概念，实际各自管理）
+# 注意：node_modules 和 maven 的 target 等都在各自子目录中
+
+# ==================== 后端 (Java/Spring Boot) ====================
+# Maven
+backend/target/
+backend/*.jar
+backend/*.war
+backend/.mvn/
+backend/mvnw
+backend/mvnw.cmd
+
+# Gradle
+backend/build/
+backend/.gradle/
+
+# IDE - IntelliJ IDEA
+backend/.idea/
+backend/*.iml
+backend/*.ipr
+backend/*.iws
+
+# Eclipse/STS
+backend/.classpath
+backend/.project
+backend/.settings/
+
+# 日志
+backend/logs/
+*.log
+
+# 上传文件（开发环境会产生，不提交）
+backend/uploads/
+
+
+# 结果文件（开发环境会产生，不提交）
+backend/results/
+
+# ==================== 前端 (Vue/Vite) ====================
 # 依赖目录
-node_modules/
+frontend/node_modules/
 
 # 构建输出
-dist/
-build/
-dist-ssr/
+frontend/dist/
+frontend/dist-ssr/
+frontend/build/
 
-# 环境变量文件
-.env.local
-.env.*.local
-!.env.example
+# Vite 缓存
+frontend/.vite/
+
+# 环境变量文件（包含敏感信息，不提交）
+frontend/.env.local
+frontend/.env.*.local
+frontend/.env.development
+frontend/.env.production
+frontend/.env.test
+!frontend/.env.example
 
 # 日志文件
-logs/
+frontend/logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
@@ -20,32 +66,41 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-# IDE
+# 浏览器缓存
+frontend/.cache/
+
+# ==================== IDE ====================
+# VS Code
 .vscode/
 !.vscode/extensions.json
+!.vscode/settings.json
+
+# JetBrains
 .idea/
 *.swp
 *.swo
+*.swn
+.DS_Store
 
-# 系统文件
+# ==================== 系统文件 ====================
 .DS_Store
 Thumbs.db
+*.bak
+*.backup
 
-# 浏览器扩展
-coverage/
-.nyc_output/
-
-# npm
-npm-debug.log*
-npm-shrinkwrap.json
-
+# ==================== 其他 ====================
 # 临时文件
 *.tmp
 *.temp
-
-# 编辑器备份文件
 *~
-.*.swp
 
-# 其他
-*.local
+# 压缩包
+*.zip
+*.tar
+*.tar.gz
+*.rar
+
+# ==================== 证书/密钥（敏感）====================
+*.pem
+*.key
+*.cert

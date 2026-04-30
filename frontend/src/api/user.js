@@ -27,16 +27,16 @@ export function getUserInfo() {
 
 export function updateUserInfo(data) {
   return request({
-    url: '/user/update',
-    method: 'post',
+    url: '/user/info',
+    method: 'put',
     data
   })
 }
 
 export function changePassword(data) {
   return request({
-    url: '/user/change-password',
-    method: 'post',
+    url: '/user/password',
+    method: 'put',
     data
   })
 }

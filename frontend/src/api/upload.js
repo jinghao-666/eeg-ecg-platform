@@ -33,6 +33,17 @@ export function uploadBehavior(data) {
   })
 }
 
+export function uploadAnalysis(data) {
+  return request({
+    url: '/upload/analysis',
+    method: 'post',
+    data,
+    headers: {
+      'Content-Type': 'multipart/form-data'
+    }
+  })
+}
+
 export function getUploadList(params) {
   return request({
     url: '/upload/list',

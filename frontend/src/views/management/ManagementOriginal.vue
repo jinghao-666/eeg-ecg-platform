@@ -12,6 +12,7 @@
             <el-option label="脑电" value="eeg" />
             <el-option label="心电" value="ecg" />
             <el-option label="行为" value="behavior" />
+            <el-option label="分析预测" value="analysis" />
           </el-select>
         </el-form-item>
         <el-form-item label="上传时间">
@@ -37,6 +38,7 @@
         <template #default="scope">
           <el-tag v-if="scope.row.dataType === 'eeg'" type="primary">脑电</el-tag>
           <el-tag v-else-if="scope.row.dataType === 'ecg'" type="success">心电</el-tag>
+          <el-tag v-else-if="scope.row.dataType === 'analysis'" type="success">分析预测</el-tag>
           <el-tag v-else type="warning">行为</el-tag>
         </template>
       </el-table-column>
@@ -49,7 +51,7 @@
           <el-tag v-else type="warning">处理中</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="250">
+      <el-table-column label="操作" width="300">
         <template #default="scope">
           <el-button size="small" @click="viewDetail(scope.row)">详情</el-button>
           <el-button size="small" type="primary" @click="downloadFile(scope.row)">下载</el-button>

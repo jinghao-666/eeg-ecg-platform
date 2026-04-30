@@ -2,38 +2,38 @@ import request from '@/api/index'
 
 export function getEegResults(params) {
   return request({
-    url: '/result/eeg',
+    url: '/management/result',
     method: 'get',
-    params
+    params: { ...params, dataType: 'eeg' }
   })
 }
 
 export function getEcgResults(params) {
   return request({
-    url: '/result/ecg',
+    url: '/management/result',
     method: 'get',
-    params
+    params: { ...params, dataType: 'ecg' }
   })
 }
 
 export function getBehaviorResults(params) {
   return request({
-    url: '/result/behavior',
+    url: '/management/result',
     method: 'get',
-    params
+    params: { ...params, dataType: 'behavior' }
   })
 }
 
 export function getResultDetail(id) {
   return request({
-    url: `/result/detail/${id}`,
+    url: `/management/result/${id}`,
     method: 'get'
   })
 }
 
 export function downloadResult(id) {
   return request({
-    url: `/result/download/${id}`,
+    url: `/management/download/result/${id}`,
     method: 'get',
     responseType: 'blob'
   })

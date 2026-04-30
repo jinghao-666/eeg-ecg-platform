@@ -32,6 +32,7 @@
         <template #default="scope">
           <el-tag v-if="scope.row.dataType === 'eeg'" type="primary">脑电</el-tag>
           <el-tag v-else-if="scope.row.dataType === 'ecg'" type="success">心电</el-tag>
+          <el-tag v-else-if="scope.row.dataType === 'analysis'" type="success">分析预测</el-tag>
           <el-tag v-else type="warning">行为</el-tag>
         </template>
       </el-table-column>
@@ -43,12 +44,11 @@
           <el-tag v-else type="info">处理中</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="250">
+      <el-table-column label="操作" width="300">
         <template #default="scope">
           <el-button size="small" @click="viewResult(scope.row)">查看结果</el-button>
           <el-button size="small" type="primary" @click="downloadResult(scope.row)">下载</el-button>
           <el-button size="small" type="danger" @click="deleteResult(scope.row)">删除</el-button>
-          <el-button size="small" @click="viewChart(scope.row)">图表</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -63,6 +63,30 @@
       @size-change="handleSizeChange"
       @current-change="handleCurrentChange"
     />
+    
+    <!-- 预览对话框 -->
+    <el-dialog
+      v-model="previewVisible"
+      :title="previewTitle"
+      width="80%"
+    >
+      <!-- 图片预览 -->
+      <div v-if="previewType === 'image'" class="image-preview">
+        <img :src="previewUrl" alt="预览图片" style="max-width: 100%; max-height: 600px" />
+      </div>
+      
+      <!-- CSV表格预览 -->
+      <div v-else-if="previewType === 'csv'" class="csv-preview">
+        <el-table :data="csvData" style="width: 100%" border>
+          <el-table-column 
+            v-for="(col, index) in csvHeaders" 
+            :key="index" 
+            :prop="col" 
+            :label="col" 
+          />
+        </el-table>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
@@ -82,10 +106,18 @@ const currentPage = ref(1)
 const pageSize = ref(10)
 const total = ref(0)
 
+// 预览相关
+const previewVisible = ref(false)
+const previewTitle = ref('')
+const previewType = ref('')
+const previewUrl = ref('')
+const csvData = ref([])
+const csvHeaders = ref([])
+
 const mockData = [
-  { id: 'RESULT-001', originalFile: 'eeg_data_001.edf', dataType: 'eeg', resultSize: '15.2 MB', processTime: '2024-12-20 15:45:30', status: 'completed' },
-  { id: 'RESULT-002', originalFile: 'ecg_data_001.csv', dataType: 'ecg', resultSize: '9.8 MB', processTime: '2024-12-20 16:30:45', status: 'completed' },
-  { id: 'RESULT-003', originalFile: 'behavior_data_001.xlsx', dataType: 'behavior', resultSize: '3.5 MB', processTime: '2024-12-20 14:45:10', status: 'completed' },
+  { id: 'RESULT-001', originalFile: 'eeg_data_001.edf', dataType: 'eeg', resultSize: '15.2 MB', processTime: '2024-12-20 15:45:30', status: 'completed', fileName: 'eeg_result.csv', fileType: 'csv' },
+  { id: 'RESULT-002', originalFile: 'ecg_data_001.csv', dataType: 'ecg', resultSize: '9.8 MB', processTime: '2024-12-20 16:30:45', status: 'completed', fileName: 'ecg_result.jpg', fileType: 'jpg' },
+  { id: 'RESULT-003', originalFile: 'behavior_data_001.xlsx', dataType: 'behavior', resultSize: '3.5 MB', processTime: '2024-12-20 14:45:10', status: 'completed', fileName: 'behavior_result.csv', fileType: 'csv' },
 ]
 
 onMounted(() => {
@@ -125,8 +157,53 @@ const resetFilter = () => {
   fetchResultData()
 }
 
-const viewResult = (row) => {
-  ElMessage.info(`查看结果详情: ${row.id}`)
+const viewResult = async (row) => {
+  const fileType = row.fileType || row.originalName?.split('.').pop()?.toLowerCase() || ''
+  const fileName = row.fileName || row.originalName || ''
+
+  if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(fileType)) {
+    previewType.value = 'image'
+    previewTitle.value = row.originalName || '图片预览'
+    const imgUrl = row.url
+    previewUrl.value = imgUrl.startsWith('/api') ? imgUrl : `/api${imgUrl}`
+    previewVisible.value = true
+  } else if (fileType === 'csv') {
+    try {
+      const blob = await downloadResultFile(row.id)
+      const text = await blob.text()
+      parseCSV(text)
+      previewType.value = 'csv'
+      previewTitle.value = row.originalName || 'CSV预览'
+      previewVisible.value = true
+    } catch (error) {
+      ElMessage.error('预览失败')
+    }
+  } else if (['xlsx', 'xls'].includes(fileType)) {
+    ElMessage.info('Excel文件请下载后查看')
+  } else {
+    ElMessage.info('不支持预览的文件类型')
+  }
+}
+
+const parseCSV = (csvText) => {
+  const lines = csvText.split('\n')
+  if (lines.length === 0) return
+  
+  // 解析表头
+  csvHeaders.value = lines[0].split(',').map(header => header.trim())
+  
+  // 解析数据
+  csvData.value = []
+  for (let i = 1; i < lines.length; i++) {
+    if (lines[i].trim() === '') continue
+    
+    const values = lines[i].split(',')
+    const row = {}
+    csvHeaders.value.forEach((header, index) => {
+      row[header] = values[index]?.trim() || ''
+    })
+    csvData.value.push(row)
+  }
 }
 
 const downloadResult = async (row) => {
@@ -135,7 +212,7 @@ const downloadResult = async (row) => {
     const url = window.URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `${row.id}_result.zip`
+    link.download = row.fileName || `${row.id}_result`
     link.click()
     window.URL.revokeObjectURL(url)
     ElMessage.success('下载成功')
@@ -161,10 +238,6 @@ const deleteResult = async (row) => {
       ElMessage.error('删除失败')
     }
   }
-}
-
-const viewChart = (row) => {
-  ElMessage.info(`查看图表: ${row.id}`)
 }
 
 const handleSizeChange = (size) => {

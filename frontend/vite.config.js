@@ -18,9 +18,10 @@ export default defineConfig({
     cors: true, // 允许跨域（对接后端时需要）
     proxy: {
       '/api': {
-        target: 'http://localhost:3000', // 后端服务器地址
+        target: 'http://localhost:8080', // 后端服务器地址
         changeOrigin: true, // 是否改变源
-        rewrite: (path) => path.replace(/^\/api/, '') // 重写路径
+        // 移除路径重写，因为后端已经有/api上下文路径
+        
       }
     }
   }

@@ -42,8 +42,8 @@ const routes = [
     name: 'dashboard',
     component: () => import('@/views/Dashboard.vue'),
     meta: {
-      title: '数据概览',
-      icon: 'Data',
+      title: '首页',
+      icon: 'House',
       requiresAuth: true,
       showInMenu: true
     }
@@ -52,7 +52,7 @@ const routes = [
   {
     path: '/upload',
     name: 'upload',
-    redirect: '/upload/behavior',
+    redirect: '/upload/eeg',
     meta: {
       title: '数据上传',
       icon: 'Upload',
@@ -61,11 +61,11 @@ const routes = [
     },
     children: [
       {
-        path: 'behavior',
-        name: 'upload-behavior',
-        component: () => import('@/views/upload/UploadBehavior.vue'),
+        path: 'eeg',
+        name: 'upload-eeg',
+        component: () => import('@/views/upload/UploadEeg.vue'),
         meta: {
-          title: '行为学数据',
+          title: '脑电数据',
           requiresAuth: true,
           showInMenu: true
         }
@@ -81,11 +81,21 @@ const routes = [
         }
       },
       {
-        path: 'eeg',
-        name: 'upload-eeg',
-        component: () => import('@/views/upload/UploadEeg.vue'),
+        path: 'behavior',
+        name: 'upload-behavior',
+        component: () => import('@/views/upload/UploadBehavior.vue'),
         meta: {
-          title: '脑电数据',
+          title: '行为数据',
+          requiresAuth: true,
+          showInMenu: true
+        }
+      },
+      {
+        path: 'analysis',
+        name: 'upload-analysis',
+        component: () => import('@/views/upload/UploadAnalysis.vue'),
+        meta: {
+          title: '分析预测文件',
           requiresAuth: true,
           showInMenu: true
         }
@@ -109,7 +119,7 @@ const routes = [
         name: 'process-pending',
         component: () => import('@/views/process/ProcessPending.vue'),
         meta: {
-          title: '待处理',
+          title: '待处理任务',
           requiresAuth: true,
           showInMenu: true
         }
@@ -119,7 +129,7 @@ const routes = [
         name: 'process-running',
         component: () => import('@/views/process/ProcessRunning.vue'),
         meta: {
-          title: '处理中',
+          title: '正在处理',
           requiresAuth: true,
           showInMenu: true
         }
@@ -129,7 +139,7 @@ const routes = [
         name: 'process-logs',
         component: () => import('@/views/process/ProcessLogs.vue'),
         meta: {
-          title: '处理日志',
+          title: '历史任务',
           requiresAuth: true,
           showInMenu: true
         }
@@ -146,7 +156,7 @@ const routes = [
       title: '结果查看',
       icon: 'DataLine',
       requiresAuth: true,
-      showInMenu: true
+      showInMenu: false
     },
     children: [
       {
@@ -235,6 +245,16 @@ const routes = [
         component: () => import('@/views/system/SystemLogs.vue'),
         meta: {
           title: '系统日志',
+          requiresAuth: true,
+          showInMenu: true
+        }
+      },
+      {
+        path: 'profile',
+        name: 'system-profile',
+        component: () => import('@/views/system/SystemProfile.vue'),
+        meta: {
+          title: '个人信息',
           requiresAuth: true,
           showInMenu: true
         }

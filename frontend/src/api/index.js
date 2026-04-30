@@ -26,10 +26,15 @@ service.interceptors.request.use(
 // 响应拦截器：统一处理响应
 service.interceptors.response.use(
   (response) => {
+    // 如果是blob类型的响应，直接返回（用于文件下载）
+    if (response.config.responseType === 'blob') {
+      return response.data
+    }
+    
     const res = response.data
     // 假设后端返回code=200为成功
     if (res.code !== 200) {
-      ElMessage.error(res.msg || '请求失败')
+      ElMessage.error(res.message || '请求失败')
       // token过期/无效，跳转到登录页
       if (res.code === 401) {
         ElMessageBox.confirm('登录状态已过期，请重新登录', '提示', {

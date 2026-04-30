@@ -1,5 +1,5 @@
 <template>
-  <div class="login-container">
+  <div class="login-container" @keyup.enter="handleLogin">
     <div class="login-card">
       <h2 class="login-title">脑电/心电数据处理平台</h2>
       <el-form :model="loginForm" :rules="loginRules" ref="loginFormRef" label-width="80px">
@@ -7,7 +7,18 @@
           <el-input v-model="loginForm.username" placeholder="请输入管理员账号"></el-input>
         </el-form-item>
         <el-form-item label="密码" prop="password">
-          <el-input v-model="loginForm.password" type="password" placeholder="请输入密码"></el-input>
+          <el-input
+            v-model="loginForm.password"
+            :type="passwordVisible ? 'text' : 'password'"
+            placeholder="请输入密码"
+          >
+            <template #append>
+              <el-icon @click="passwordVisible = !passwordVisible">
+                <Hide v-if="passwordVisible" />
+                <View v-else />
+              </el-icon>
+            </template>
+          </el-input>
         </el-form-item>
         <el-form-item>
           <el-button type="primary" class="login-btn" @click="handleLogin">登录</el-button>
@@ -34,6 +45,7 @@
 import { ref, reactive } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { View, Hide } from '@element-plus/icons-vue'
 // 假设登录接口已封装
 import { login, mockLogin } from '@/api/user'
 
@@ -47,6 +59,9 @@ const loginForm = reactive({
   password: ''
 })
 
+// 密码可见性
+const passwordVisible = ref(false)
+
 // 表单校验规则
 const loginRules = reactive({
   username: [{ required: true, message: '请输入账号', trigger: 'blur' }],
@@ -57,22 +72,27 @@ const loginRules = reactive({
 const handleLogin = async () => {
   try {
     await loginFormRef.value.validate()
-    
-    // 根据环境决定使用真实API还是模拟登录
+
     let res
-    if (import.meta.env.DEV) {
-      // 开发环境使用模拟登录
-      res = await mockLogin(loginForm)
-    } else {
-      // 生产环境使用真实API
+    try {
       res = await login(loginForm)
+    } catch (error) {
+      const isNetworkError = error.code === 'ERR_NETWORK' ||
+                              error.code === 'ECONNREFUSED' ||
+                              error.code === 'ERR_CONNECTION_REFUSED' ||
+                              error.response?.status >= 500 ||
+                              !navigator.onLine
+      if (isNetworkError) {
+        ElMessage.warning('后端服务不可用，使用模拟账户登录')
+        res = await mockLogin(loginForm)
+      } else {
+        throw error
+      }
     }
-    
+
     if (res.code === 200) {
-      // 存储token
       localStorage.setItem('admin_token', res.data.token)
       ElMessage.success('登录成功')
-      // 跳转到之前的路由，若无则跳转到首页
       const redirect = route.query.redirect || '/dashboard'
       router.push(redirect)
     }

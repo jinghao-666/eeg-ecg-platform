@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.eeg.mapper.ProcessTaskMapper">
+
+    <select id="selectTasksWithFileName" resultType="com.eeg.vo.ProcessTaskVO">
+        SELECT
+            pt.id,
+            pt.data_type AS dataType,
+            pt.status,
+            pt.upload_time AS uploadTime,
+            pt.start_time AS startTime,
+            uf.original_name AS fileName
+        FROM
+            process_task pt
+        JOIN
+            upload_file uf ON pt.file_id = uf.id
+        WHERE
+            pt.user_id = #{userId}
+            AND pt.status IN
+            <foreach item="item" index="index" collection="statuses" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+    </select>
+
+</mapper>

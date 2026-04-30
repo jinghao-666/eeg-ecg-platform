@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.eeg.mapper.ProcessLogMapper">
+
+    <select id="selectLogs" resultType="com.eeg.vo.ProcessLogVO">
+        SELECT
+            pl.id,
+            pl.task_id AS taskId,
+            pl.message,
+            pl.level,
+            pl.create_time AS timestamp
+        FROM
+            process_log pl
+        JOIN
+            process_task pt ON pl.task_id = pt.id
+        WHERE
+            pt.user_id = #{userId}
+        ORDER BY
+            pl.create_time DESC,
+            pl.id DESC
+    </select>
+
+</mapper>

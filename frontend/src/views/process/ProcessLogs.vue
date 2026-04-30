@@ -13,7 +13,11 @@
           <el-tag v-else>{{ scope.row.level }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="timestamp" label="时间" width="180" />
+      <el-table-column prop="timestamp" label="时间" width="180">
+        <template #default="scope">
+          {{ formatDateTime(scope.row.timestamp) }}
+        </template>
+      </el-table-column>
     </el-table>
     
     <el-pagination
@@ -31,6 +35,7 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { formatDateTime } from '@/utils/format';
 import { getProcessLogs } from '@/api/process'
 
 const logs = ref([])

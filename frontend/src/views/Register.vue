@@ -1,19 +1,41 @@
 <template>
-  <div class="register-container">
+  <div class="register-container" @keyup.enter="handleRegister">
     <div class="register-card">
       <h2 class="register-title">账号注册</h2>
       <el-form :model="registerForm" :rules="registerRules" ref="registerFormRef" label-width="80px">
         <el-form-item label="用户名" prop="username">
-          <el-input v-model="registerForm.username" placeholder="请输入用户名"></el-input>
+          <el-input v-model="registerForm.username" placeholder="请输入3-15个字符的用户名"></el-input>
         </el-form-item>
         <el-form-item label="邮箱" prop="email">
-          <el-input v-model="registerForm.email" placeholder="请输入邮箱"></el-input>
+          <el-input v-model="registerForm.email" placeholder="请输入正确格式的邮箱"></el-input>
         </el-form-item>
         <el-form-item label="密码" prop="password">
-          <el-input v-model="registerForm.password" type="password" placeholder="请输入密码"></el-input>
+          <el-input
+            v-model="registerForm.password"
+            :type="passwordVisible ? 'text' : 'password'"
+            placeholder="请输入6-20个字符的密码"
+          >
+            <template #append>
+              <el-icon @click="passwordVisible = !passwordVisible">
+                <Hide v-if="passwordVisible" />
+                <View v-else />
+              </el-icon>
+            </template>
+          </el-input>
         </el-form-item>
         <el-form-item label="确认密码" prop="confirmPassword">
-          <el-input v-model="registerForm.confirmPassword" type="password" placeholder="请再次输入密码"></el-input>
+          <el-input
+            v-model="registerForm.confirmPassword"
+            :type="confirmPasswordVisible ? 'text' : 'password'"
+            placeholder="请再次输入密码，确保与密码一致"
+          >
+            <template #append>
+              <el-icon @click="confirmPasswordVisible = !confirmPasswordVisible">
+                <Hide v-if="confirmPasswordVisible" />
+                <View v-else />
+              </el-icon>
+            </template>
+          </el-input>
         </el-form-item>
         <el-form-item>
           <el-button type="primary" class="register-btn" @click="handleRegister">注册</el-button>
@@ -31,6 +53,7 @@
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { View, Hide } from '@element-plus/icons-vue'
 import { register } from '@/api/user'
 
 const router = useRouter()
@@ -43,6 +66,10 @@ const registerForm = reactive({
   password: '',
   confirmPassword: ''
 })
+
+// 密码可见性
+const passwordVisible = ref(false)
+const confirmPasswordVisible = ref(false)
 
 // 表单校验规则
 const validatePassword = (rule, value, callback) => {
